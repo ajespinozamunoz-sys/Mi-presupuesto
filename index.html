@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mi Presupuesto">
+<meta name="theme-color" content="#142b40">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<title>Mi Presupuesto</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#f3f6f8;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  /* Franja superior del color de la app (bajo la hora y la batería) y franja inferior blanca (sobre la barra de inicio). */
+  .arriba{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#142b40}
+  .abajo{position:fixed;bottom:0;left:0;right:0;height:env(safe-area-inset-bottom);background:#fff}
+  iframe{position:fixed;left:0;right:0;top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);width:100%;height:calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:0;background:#f3f6f8}
+  .cargando{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#142b40;color:#c7d7e2;font-size:15px;transition:opacity .3s}
+  .cargando img{width:84px;height:84px;border-radius:20px}
+  .cargando.oculto{opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="arriba"></div>
+<iframe id="app" title="Mi Presupuesto"></iframe>
+<div class="abajo"></div>
+<div class="cargando" id="cargando"><img src="icon-192.png" alt=""><span>Cargando…</span></div>
+<script>
+  // URL de tu app de Apps Script (la que termina en /exec).
+  const URL_APP = 'https://script.google.com/macros/s/AKfycbxX2R1g0axjCHuoU-l24s94TRlWgiznjIh8vZ4UWCn-AnP9wkzRzRPZ6DxVqFgT9mW5/exec';
+
+  const leer = () => { try { return localStorage.getItem('mp_token') || ''; } catch (_) { return ''; } };
+  const guardar = t => { try { t ? localStorage.setItem('mp_token', t) : localStorage.removeItem('mp_token'); } catch (_) {} };
+
+  // El token de sesión (se obtiene al ingresar el PIN) se guarda en este teléfono y se manda a la app al abrirla.
+  const token = leer();
+  const app = document.getElementById('app');
+  app.src = URL_APP + (token ? '?t=' + encodeURIComponent(token) : '');
+  app.addEventListener('load', () => setTimeout(() => document.getElementById('cargando').classList.add('oculto'), 400));
+
+  // Solo se aceptan mensajes que vienen de la app (servida por Google desde googleusercontent.com).
+  window.addEventListener('message', e => {
+    let host = '';
+    try { host = new URL(e.origin).hostname; } catch (_) { return; }
+    if (!host.endsWith('.googleusercontent.com')) return;
+    const m = e.data || {};
+    if (m.tipo === 'mi-presupuesto-token' && typeof m.token === 'string') guardar(m.token);
+    if (m.tipo === 'mi-presupuesto-salir') guardar('');
+  });
+</script>
+</body>
+</html>
